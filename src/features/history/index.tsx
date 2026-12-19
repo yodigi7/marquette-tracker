@@ -119,6 +119,14 @@ function ForecastPanel({ forecast, cycles }: { forecast: Forecast | null; cycles
             value={`${forecast.nextFertileWindow.begin} → ${forecast.nextFertileWindow.end}`}
           />
         </div>
+        {forecast.assumedLastPeakDay !== null && (
+          <p
+            data-testid="history-assumed-peak"
+            className={cn("text-xs", FERTILITY_FORECAST_VISUAL.text)}
+          >
+            Predicted end assumes one more Peak around cycle day {forecast.assumedLastPeakDay}.
+          </p>
+        )}
         <Stat
           label="Based on"
           value={`${forecast.basedOnCycles} cycle${forecast.basedOnCycles === 1 ? "" : "s"}`}

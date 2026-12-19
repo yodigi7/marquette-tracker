@@ -27,7 +27,9 @@ _Avoid_: recorded, entered, actual
 
 **Peak**:
 The monitor reading that signals ovulation has occurred. It only ever comes from a reading the user
-logged, so a future day can never be one.
+logged, so a future day can never be one. When the app places a Predicted window end after a single
+Peak, it says it is assuming one more Peak "around" a day — an assumption is not a Peak, and becomes
+one only when the user logs it.
 _Avoid_: ovulation, confirmed ovulation
 
 **Fertile window**:

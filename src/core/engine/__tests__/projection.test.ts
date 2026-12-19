@@ -591,4 +591,42 @@ describe("projection and forecast agree", () => {
     // the mean would have produced a date already in the past
     expect(forecast!.expectedPeriodStart > TODAY).toBe(true);
   });
+
+  const forecastEndCases = [
+    {
+      name: "assumed second Peak",
+      endDay: 14,
+      assumed: true,
+      endRule: "assumed-current-peak-plus-n" as const,
+    },
+    {
+      name: "logged Peak (no assumption)",
+      endDay: 13,
+      assumed: false,
+      endRule: "current-peak-plus-n" as const,
+    },
+  ];
+
+  it.each(forecastEndCases)(
+    "uses the forecast's current-cycle end for the first projected cycle only ($name)",
+    ({ endDay, assumed, endRule }) => {
+      const cycles = [...eightClosedCycles(), openCycle(9, OPEN_DAY1, 10, TODAY)];
+      const projected = projectCycles(cycles, settings(), TODAY, "2026-12-31", {
+        end: addDays(OPEN_DAY1, endDay - 1),
+        assumed,
+      });
+
+      // The open cycle's forecast end wins over the lookback end (day 20) for its future days.
+      expect(projected[0].fertileWindow.end).toBe(endDay);
+      expect(projected[0].fertileWindow.endRule).toBe(endRule);
+      expect(
+        projected[0].days
+          .filter((day) => day.day > endDay)
+          .every((day) => day.status === "post-calendar"),
+      ).toBe(true);
+      // Later projected cycles still come from the lookback, because they hold no readings.
+      expect(projected[1].fertileWindow.end).toBe(20);
+      expect(projected[1].fertileWindow.endRule).toBe("lookback-latest-peak-plus-n");
+    },
+  );
 });

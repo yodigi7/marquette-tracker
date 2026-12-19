@@ -5,7 +5,14 @@ import {
   PROTOCOL_DEFAULT_WINDOW_BEGIN,
   PROTOCOL_DEFAULT_WINDOW_END,
 } from "./projection";
-import type { CycleResult, DateKey, EngineSettings, Forecast, PeakDayRange } from "./types";
+import type {
+  CycleResult,
+  DateKey,
+  DayRecordInput,
+  EngineSettings,
+  Forecast,
+  PeakDayRange,
+} from "./types";
 
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -22,6 +29,38 @@ function round(value: number): number {
 }
 
 /**
+ * The last Peak the current cycle can be predicted from: the newest reading actually logged, or —
+ * after a single reading — the following day assumed as the second Peak the monitor requires.
+ *
+ * The monitor shows Peak for at least two days, so the first reading can place a predicted end
+ * before the second is logged. The assumption holds only while that next day is unlogged: a reading
+ * on it settles the run, and any later logged Peak becomes the last without assuming another. No
+ * reading is invented and the recorded window is untouched — this moves only a prediction.
+ */
+function predictedLastPeak(
+  current: CycleResult,
+  dayRecords: DayRecordInput[],
+): { day: number; assumed: boolean } | null {
+  if (current.length !== null) {
+    return null;
+  }
+  const inCurrent = dayRecords.filter((record) => record.cycleId === current.cycleId);
+  const peaks = inCurrent.filter((record) => record.monitor === "peak");
+  if (peaks.length === 0) {
+    return null;
+  }
+  if (peaks.length === 1) {
+    const next = peaks[0].dayInCycle + 1;
+    const nextReading = inCurrent.find((record) => record.dayInCycle === next)?.monitor;
+    // Only a logged monitor reading settles the run; an unlogged day keeps the assumption.
+    if (nextReading === undefined || nextReading === "none") {
+      return { day: next, assumed: true };
+    }
+  }
+  return { day: Math.max(...peaks.map((record) => record.dayInCycle)), assumed: false };
+}
+
+/**
  * Computes historical cycle stats and the forecast for the current (newest) cycle.
  * All forecast dates are predictions until confirmed by readings.
  *
@@ -29,12 +68,16 @@ function round(value: number): number {
  * projection, so the two surfaces cannot report different dates for the same
  * event. That requires knowing how far into the open cycle we already are.
  *
+ * `dayRecords` supply the current cycle's own Peak evidence, so the predicted window's end follows
+ * a logged Peak immediately instead of waiting for the following cycle's lookback to reflect it.
+ *
  * Pure: no I/O, no framework imports.
  */
 export function computePredictions(
   cycles: CycleResult[],
   settings: EngineSettings,
   today: DateKey,
+  dayRecords: DayRecordInput[] = [],
 ): Forecast | null {
   const closed = cycles.filter((c) => c.length !== null);
   if (closed.length === 0) {
@@ -65,6 +108,11 @@ export function computePredictions(
   }
   const nextStart = addDays(newest.day1, projectedLength);
   const calendar = predictFertileWindow(newest.day1, peaks, lastPeaks, settings);
+  const lastPeak = predictedLastPeak(newest, dayRecords);
+  const predictedEnd =
+    lastPeak === null
+      ? calendar.end
+      : addDays(newest.day1, lastPeak.day + DEFAULT_POST_PEAK_DAYS - 1);
   const forecast: Forecast = {
     basedOnCycles: closed.length,
     lookbackWindow: Math.min(settings.historyWindow, closed.length),
@@ -78,7 +126,8 @@ export function computePredictions(
     firstPeakDayLatest: peaks.length > 0 ? Math.max(...peaks) : 0,
     peakDayRangeInWindow: calendar.peakDayRange,
     expectedPeriodStart: nextStart,
-    nextFertileWindow: { begin: calendar.begin, end: calendar.end },
+    nextFertileWindow: { begin: calendar.begin, end: predictedEnd },
+    assumedLastPeakDay: lastPeak?.assumed ? lastPeak.day : null,
   };
   return forecast;
 }

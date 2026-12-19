@@ -101,14 +101,22 @@ export function estimateProjectedLength(
  * is not a `CycleEntity`. Its window is the calendar rule over the lookback's
  * Peaks, which `deriveProjectedWindow` computes — the engine supplies no window
  * for a cycle with no readings of its own, because such a cycle has no end.
+ * The first projection is the open cycle itself, so its end may be passed in from the forecast to
+ * keep future days in step with a Peak the user has already logged.
  *
  * Pure: no I/O, no framework imports.
  */
+export interface ProjectedEnd {
+  end: DateKey;
+  assumed: boolean;
+}
+
 export function projectCycles(
   cycles: CycleResult[],
   settings: EngineSettings,
   today: DateKey,
   untilDate: DateKey,
+  currentPredictedEnd?: ProjectedEnd,
 ): CycleResult[] {
   const newest = cycles[cycles.length - 1];
   if (!newest || newest.length !== null) {
@@ -154,7 +162,16 @@ export function projectCycles(
       settings,
       today,
     );
-    projected.push(projectedCycle(result, history, settings));
+    // The first projection is the open cycle itself, extended past today. Its future days must
+    // agree with the forecast, which can already know the cycle's end from a logged Peak.
+    const endOverride =
+      projected.length === 0 && currentPredictedEnd
+        ? {
+            day: diffDays(day1, currentPredictedEnd.end) + 1,
+            assumed: currentPredictedEnd.assumed,
+          }
+        : null;
+    projected.push(projectedCycle(result, history, settings, endOverride));
 
     day1 = addDays(day1, length);
     userCycleNo += 1;
@@ -205,8 +222,20 @@ function projectedCycle(
   result: CycleResult,
   history: CycleHistory,
   settings: EngineSettings,
+  endOverride: { day: number; assumed: boolean } | null = null,
 ): CycleResult {
-  const window = deriveProjectedWindow(history, settings);
+  const derived = deriveProjectedWindow(history, settings);
+  const usableOverride =
+    endOverride !== null &&
+    endOverride.day >= derived.begin &&
+    (result.length === null || endOverride.day <= result.length);
+  const window: FertileWindow = usableOverride
+    ? {
+        ...derived,
+        end: endOverride.day,
+        endRule: endOverride.assumed ? "assumed-current-peak-plus-n" : "current-peak-plus-n",
+      }
+    : derived;
   return {
     ...result,
     fertileWindow: window,

@@ -213,6 +213,8 @@ const END_BASIS: Record<EndRule, (lastPeakDay: number | null) => string> = {
     `Set by your own reading — three full days after the monitor Peak you recorded on cycle day ${lastPeakDay}.`,
   "lookback-latest-peak-plus-n": () =>
     "Set by the Peaks in your recent cycles — three full days after the latest of them.",
+  "assumed-current-peak-plus-n": () =>
+    "Predicted only — assumes one more Peak, and never appears on a printable recorded cycle.",
   "protocol-fallback-window": () =>
     "Set by the protocol's earliest possible Peak day — three full days after it, because no Peak readings are on record to derive a window from.",
   none: () =>

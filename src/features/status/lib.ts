@@ -36,6 +36,7 @@ export const BEGIN_RULE_LABELS: Record<FertileWindow["beginRule"], string> = {
 export const END_RULE_LABELS: Record<FertileWindow["endRule"], string> = {
   "current-peak-plus-n": "this cycle's monitor Peak + 3 days",
   "lookback-latest-peak-plus-n": "latest Peak of your recent cycles + 3 days",
+  "assumed-current-peak-plus-n": "assuming one more Peak + 3 days",
   "protocol-fallback-window": "protocol default: earliest possible Peak + 3 days",
   none: "no end (no Peak yet)",
 };

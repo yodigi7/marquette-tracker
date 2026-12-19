@@ -62,5 +62,14 @@ export function projectedCyclesThrough(
   if (!output || !settings.projectFutureCycles) {
     return [];
   }
-  return projectCycles(output.cycles, engineSettingsOf(settings), today, untilDate);
+  const forecast = output.forecast;
+  return projectCycles(
+    output.cycles,
+    engineSettingsOf(settings),
+    today,
+    untilDate,
+    forecast
+      ? { end: forecast.nextFertileWindow.end, assumed: forecast.assumedLastPeakDay !== null }
+      : undefined,
+  );
 }

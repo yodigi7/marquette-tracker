@@ -59,6 +59,7 @@ Fertile-window **end**:
 - Cycles outside 21–42 days: warn if 2+ cycles fall outside the band (protocol says consult a teacher).
 - All computed statuses are **derived at read time** from raw records — never stored — recomputed on every data change.
 - **Projected cycles compute their own window.** A projection has no readings, so its window is the calendar rule over the lookback's Peaks, with each edge taken from the reading its own rule uses: begin = earliest **Peak day** (first reading) − 6, end = latest **last** Peak reading + 3. With no Peak anywhere in the lookback it uses a composed fallback — begin day 6, end day 16, being the earliest possible Peak day (12) plus the minimum Peak run (2 days, so the earliest possible _last_ Peak day is 13) plus the post-Peak interval. That fallback is for projections only and is never applied to a cycle the user recorded.
+- **Only the Predicted marking may use an assumed second Peak.** After a single logged Peak in the current open cycle, the monitor's two-day minimum lets the forecast assume the following day is that cycle's last Peak and end the predicted window three days later. The assumption holds only while that day is unlogged; a reading on it settles the run, and any later logged Peak becomes the last without assuming another. This never enters a recorded cycle's window, which still ends only at a logged Peak, and the assumed day is named as an assumption hedged with "around" — never as a Peak reading.
 
 ## Working in this directory
 

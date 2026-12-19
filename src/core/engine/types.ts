@@ -62,14 +62,20 @@ export type BeginRule =
  *
  * Only `current-peak-plus-n` applies to a cycle the user has recorded: the protocol defines the end
  * solely through a monitor Peak, so a recorded cycle's end is its own Peak plus the fixed interval,
- * and a cycle holding no Peak has none. The two projection rules name a projected cycle's window,
- * which is computed from the lookback because a projection has no readings of its own — they are
- * never produced for a recorded cycle.
+ * and a cycle holding no Peak has none. The remaining end rules name a projected cycle's window,
+ * computed from the lookback or the forecast because a projection has no readings of its own — they
+ * are never produced for a recorded cycle.
  */
 export type EndRule =
   | "current-peak-plus-n"
   | "lookback-latest-peak-plus-n"
   | "protocol-fallback-window"
+  /**
+   * A projected cycle's end taken from the forecast, whose last Peak is assumed from the current
+   * cycle's first logged Peak until a second reading proves it wrong. A projection has no readings
+   * of its own, so this rule can never appear on a recorded cycle.
+   */
+  | "assumed-current-peak-plus-n"
   | "none";
 
 export interface FertileWindow {
@@ -218,4 +224,11 @@ export interface Forecast {
     begin: DateKey;
     end: DateKey;
   };
+  /**
+   * The day after a single Peak logged in the current cycle, assumed to be that cycle's last Peak
+   * while it is unlogged. Null once two Peaks are logged, when a monitor reading on that day settles
+   * the run, or when the current cycle holds no Peak. This is not a reading: a surface that names it
+   * must mark it as an assumption and hedge it.
+   */
+  assumedLastPeakDay: number | null;
 }

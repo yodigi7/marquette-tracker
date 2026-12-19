@@ -11,6 +11,7 @@ import type {
   CycleResult,
   DayRecordInput,
   EngineSettings,
+  MonitorReading,
 } from "../types";
 
 const TODAY = "2026-06-01";
@@ -290,6 +291,98 @@ describe("the forecast window takes each edge from its own reading", () => {
     expect(after.peakDayRangeInWindow!.latest).toBe(before.peakDayRangeInWindow!.latest);
     // The end does move, because the end is measured from the last reading.
     expect(after.nextFertileWindow.end).not.toBe(before.nextFertileWindow.end);
+  });
+});
+
+/**
+ * The Predicted window's end follows the current cycle's own Peak evidence as soon as it arrives.
+ * Before a second reading exists, the monitor's two-day minimum lets the app assume the next day is
+ * the last Peak; a logged non-Peak on that day ends the assumption, and any logged Peak becomes the
+ * last until another is logged.
+ */
+describe("predicted end follows the current cycle's Peak evidence", () => {
+  const DAY1 = "2026-05-01";
+  const TODAY = "2026-05-15";
+  const CLOSED = result(1, "2026-04-01", 30, 14);
+
+  function recordsFor(readings: Record<number, MonitorReading>): DayRecordInput[] {
+    return Object.entries(readings).map(([day, monitor]) => ({
+      id: `c2-d${day}`,
+      cycleId: "c2",
+      date: addDays(DAY1, Number(day) - 1),
+      dayInCycle: Number(day),
+      monitor,
+    }));
+  }
+
+  function forecastFor(readings: Record<number, MonitorReading>) {
+    const records = recordsFor(readings);
+    const history: CycleHistory = {
+      firstPeaksByCycle: [CLOSED.firstPeakDay],
+      lastPeaksByCycle: [CLOSED.lastPeakDay],
+      cycleNos: [1],
+    };
+    const current = computeCycle(
+      { id: "c2", day1: DAY1 },
+      records,
+      2,
+      null,
+      history,
+      settings(),
+      TODAY,
+    );
+    return computePredictions([CLOSED, current], settings(), TODAY, records)!;
+  }
+
+  const cases = [
+    {
+      name: "one Peak with the next day unlogged assumes that day is the last",
+      readings: { 10: "peak" },
+      endDay: 14,
+      assumed: 11,
+    },
+    {
+      name: "Low on the assumed day drops the assumption back to the logged Peak",
+      readings: { 10: "peak", 11: "low" },
+      endDay: 13,
+      assumed: null,
+    },
+    {
+      name: "High on the assumed day drops the assumption back to the logged Peak",
+      readings: { 10: "peak", 11: "high" },
+      endDay: 13,
+      assumed: null,
+    },
+    {
+      name: "two logged Peaks need no assumption",
+      readings: { 10: "peak", 11: "peak" },
+      endDay: 14,
+      assumed: null,
+    },
+    {
+      name: "a later Peak after a falsified assumption becomes the last",
+      readings: { 10: "peak", 11: "low", 12: "peak" },
+      endDay: 15,
+      assumed: null,
+    },
+    {
+      name: "a third logged Peak becomes the last without assuming a fourth",
+      readings: { 10: "peak", 11: "peak", 12: "peak" },
+      endDay: 15,
+      assumed: null,
+    },
+    {
+      name: "no Peak leaves the lookback end untouched",
+      readings: { 10: "low" },
+      endDay: 17,
+      assumed: null,
+    },
+  ] as const;
+
+  it.each(cases)("$name", ({ readings, endDay, assumed }) => {
+    const forecast = forecastFor({ ...readings });
+    expect(forecast.nextFertileWindow.end).toBe(addDays(DAY1, endDay - 1));
+    expect(forecast.assumedLastPeakDay).toBe(assumed);
   });
 });
 

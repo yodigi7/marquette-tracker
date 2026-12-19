@@ -69,7 +69,7 @@ export function computeAll(
   }
 
   const warnings = collectWarnings(results, settings);
-  const forecast = computePredictions(results, settings, today);
+  const forecast = computePredictions(results, settings, today, dayRecords);
 
   return { cycles: results, forecast, warnings };
 }
