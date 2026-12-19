@@ -4,9 +4,11 @@ What has to be green before a change is done, and the few rules no config file s
 
 ## The gate
 
-**`pnpm check` green for any code change.** It runs `format:check`, `lint`, `test`, then `build`, and is
-the only command that needs to be green. The git hooks and both CI workflows invoke exactly that
-command, so what passes locally is what CI runs.
+**`pnpm check` green for any code change.** It runs `format:check`, `lint`, `check:links`,
+`check:workflows`, `test`, then `build`. The git hooks invoke that command, and CI runs it as the
+`Format, lint, test, build` check. The one other required check is `Browser smoke`: it drives the built
+app in a real browser, cuts the network, and confirms logged days and the status summary survive a
+reload. It stays separate so local runs and hooks need no browser.
 
 **`pnpm test` is required for any change touching `core/engine`**, with table-driven tests written first.
 `@tdd` agrees the test seams with the user before writing a test; the engine's seams are already fixed by
@@ -21,7 +23,8 @@ Do not restate these here — read them:
   `core.hooksPath`. Each hook's header states what it runs, how long it takes, and why it is shaped that
   way. `pnpm install` only runs `prepare` when it does real work, so a no-op install will not repair an
   unset hook path: `git config core.hooksPath .githooks`.
-- **CI and deploy** — `.github/workflows/`. `ci.yml` validates; `deploy.yml` publishes to Pages.
+- **CI and deploy** — `.github/workflows/`. `ci.yml` validates; `deploy.yml` publishes to Pages;
+  `dependabot-automerge.yml` arms auto-merge for grouped patch updates and is disabled until issue #78.
 - **Formatting** — `.oxfmtrc.json`.
 - **Lint** — `.oxlintrc.json`.
 
@@ -35,5 +38,7 @@ These are the ones a config file cannot confess:
 - **`ci.yml` validates, `deploy.yml` publishes to Pages.** A deploy step never goes in `ci.yml`; keeping
   the two separate is what guarantees a pull request cannot reach a publish step.
 - **oxfmt is the only formatter.** Add none beside it.
+- **`Browser smoke` is a separate required check.** It needs a build and an activated service worker,
+  so it runs only in CI; do not fold it into `pnpm check`.
 - **Bypass deliberately.** `git commit --no-verify` / `git push --no-verify` are for a WIP fix you will
   rebase later, not for a failing gate.

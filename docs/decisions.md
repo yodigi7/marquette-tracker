@@ -42,4 +42,12 @@ Three decisions are hard enough that the code alone misleads about them. Those c
 
 - **YAGNI.** Implement what the ticket says, no more.
 - **Dependencies are minimal.** No new dependency without telling me first.
+- **Playwright is the browser check.** It verifies the built, offline app in CI as a required check
+  named `Browser smoke`. It stays outside `pnpm check` so local runs need no browser.
 - **pnpm, not npm.** The lockfile, the hooks, and CI assume pnpm.
+- **Vulnerabilities are fixed by bumping, never by forcing nested versions.** When a dependency's tree
+  carries an advisory, move the direct dependency — including to a new major for build and test tooling,
+  which never ships to the user. A `pnpm.overrides` pin is not the fix: it re-introduces a version the
+  parent package did not choose, and it hides when the parent has still not adopted the patch. An advisory
+  whose parent has no fixed release stays flagged and goes on a waiting list until that maintainer ships
+  one. See [ADR-0009](adr/0009-bump-dependencies-do-not-force-nested-versions.md).

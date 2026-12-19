@@ -1,0 +1,27 @@
+# Weekly version updates for the two ecosystems this repo actually has.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # One PR for routine patches. Minor and major bumps stay individual,
+      # because a grouped minor bump hides which package changed behaviour.
+      patches:
+        patterns:
+          - "*"
+        update-types:
+          - patch
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Same deal here: only routine patches share a PR. The workflows use
+      # major-version action tags today, so this rarely has anything to group.
+      patches:
+        patterns:
+          - "*"
+        update-types:
+          - patch

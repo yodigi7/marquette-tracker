@@ -1,0 +1,25 @@
+name: Dependabot auto-merge
+
+# Deliberately disabled until the browser smoke check has been green on main
+# for a week. See issue #78. The guard in scripts/check-workflows.mjs fails if
+# this is enabled without updating the guard too.
+on: pull_request_target
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
+      - name: Arm auto-merge for the patch group only
+        if: steps.metadata.outputs.dependency-group == 'patches'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GITHUB_TOKEN: ${{ github.token }}

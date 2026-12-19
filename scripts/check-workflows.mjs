@@ -8,11 +8,13 @@
  * surfaces as deploys quietly stopping, or worse, a pull request reaching a
  * publish step.
  *
- * The rules enforced here, each traced to its source in that document:
+ * The rules enforced here, traced to that document and to issue #78:
  *   - ci.yml holds read-only permissions and performs no deployment
  *   - deploy.yml publishes only from main, and never on a pull request
  *   - deploy.yml keeps a manual trigger for deliberate recovery
  *   - deploy.yml keeps a file filter, and every entry it names exists
+ *   - dependabot-automerge.yml stays disabled, checks out no PR code, and
+ *     arms auto-merge only for the patch group
  *
  * This reads the YAML as text rather than parsing it. That is deliberate:
  * these are targeted assertions about named keys, not a general parse, and
@@ -76,6 +78,10 @@ if (ci) {
       fail("ci.yml", `does not trigger on \`${required}\``);
     }
   }
+
+  if (!/^\s*name:\s*Browser smoke\s*$/m.test(ci)) {
+    fail("ci.yml", "lost the Browser smoke job, the only check that drives a built offline app");
+  }
 }
 
 // --- deploy.yml: main only, filtered, manually recoverable -----------------
@@ -130,6 +136,52 @@ if (deploy) {
         fail("deploy.yml", `filter names \`${entry}\`, which does not exist`);
       }
     }
+  }
+}
+
+// --- dependabot-automerge.yml: dormant, narrow, patch group only -----------
+
+const automerge = read("dependabot-automerge.yml");
+if (automerge) {
+  const triggers = block(automerge, "on");
+  // This workflow uses the inline `on: event` form; ci.yml uses the block
+  // form. Accept either, since both are valid and the guard is about meaning.
+  if (
+    !automerge.includes("on: pull_request_target") &&
+    !triggers.some((line) => line.trim().startsWith("pull_request_target:"))
+  ) {
+    fail("dependabot-automerge.yml", "does not trigger on `pull_request_target`");
+  }
+  for (const forbidden of ["pull_request:", "push:"]) {
+    if (triggers.some((line) => line.trim().startsWith(forbidden))) {
+      fail("dependabot-automerge.yml", `triggers on \`${forbidden.slice(0, -1)}\``);
+    }
+  }
+
+  // Enabling auto-merge is a deliberate two-file change: the job and this
+  // guard. Without this, flipping the job would silently remove the gate.
+  if (!/^\s*if:\s*false\s*$/m.test(automerge)) {
+    fail("dependabot-automerge.yml", "job is enabled; update this guard as well (issue #78)");
+  }
+
+  // pull_request_target runs with write permissions in the base repo context.
+  // Checking out PR code there would hand untrusted code a write token.
+  if (automerge.includes("actions/checkout")) {
+    fail("dependabot-automerge.yml", "checks out PR code under a write token");
+  }
+
+  for (const elevated of ["pages: write", "id-token: write"]) {
+    if (automerge.includes(elevated)) {
+      fail("dependabot-automerge.yml", `holds \`${elevated}\`, which auto-merge does not need`);
+    }
+  }
+
+  if (!automerge.includes("dependency-group == 'patches'")) {
+    fail("dependabot-automerge.yml", "does not limit auto-merge to the patch group");
+  }
+
+  if (!automerge.includes("gh pr merge --auto")) {
+    fail("dependabot-automerge.yml", "does not arm auto-merge");
   }
 }
 
