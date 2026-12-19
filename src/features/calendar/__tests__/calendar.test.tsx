@@ -7,6 +7,7 @@ import type { DayStatus } from "@/core/engine/types";
 import { dateKeyLocal, parseDateKey, todayKey } from "@/core/dateKeys";
 import { useAppStore } from "@/core/store/useAppStore";
 import type { CalendarLayerId } from "@/core/store/entities";
+import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { CalendarView } from "../index";
 import { DayCell } from "../day-cell";
@@ -58,6 +59,7 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  toast.dismiss();
 });
 
 describe("CalendarView", () => {
