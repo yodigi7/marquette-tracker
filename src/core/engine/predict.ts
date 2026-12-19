@@ -128,6 +128,7 @@ export function computePredictions(
     expectedPeriodStart: nextStart,
     nextFertileWindow: { begin: calendar.begin, end: predictedEnd },
     assumedLastPeakDay: lastPeak?.assumed ? lastPeak.day : null,
+    endDerivedFromCurrentCyclePeak: lastPeak !== null,
   };
   return forecast;
 }

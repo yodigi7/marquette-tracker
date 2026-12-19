@@ -68,7 +68,7 @@ export function projectedCyclesThrough(
     engineSettingsOf(settings),
     today,
     untilDate,
-    forecast
+    forecast?.endDerivedFromCurrentCyclePeak
       ? { end: forecast.nextFertileWindow.end, assumed: forecast.assumedLastPeakDay !== null }
       : undefined,
   );

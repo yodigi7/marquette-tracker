@@ -379,6 +379,7 @@ describe("expectedPeakRangeLine", () => {
       expectedPeriodStart: "2026-03-01",
       nextFertileWindow: { begin: "2026-01-08", end: "2026-01-20" },
       assumedLastPeakDay: null,
+      endDerivedFromCurrentCyclePeak: range !== null,
     };
   }
 

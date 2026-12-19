@@ -231,4 +231,6 @@ export interface Forecast {
    * must mark it as an assumption and hedge it.
    */
   assumedLastPeakDay: number | null;
+  /** True when `nextFertileWindow.end` came from the current cycle's own Peak evidence. */
+  endDerivedFromCurrentCyclePeak: boolean;
 }
